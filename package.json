@@ -1,0 +1,16 @@
+{
+  "name": "arena-juara-server",
+  "version": "1.0.0",
+  "description": "Arena Juara online server (matchmaking + relay)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
