@@ -32,7 +32,9 @@ const server = http.createServer((req, res) => {
     return res.end(`Arena Juara server OK · ${wss.clients.size} online\n`);
   }
   if (u === '/' || u === '') u = '/index.html';
-  const f = path.normalize(path.join(PUB, u));
+  if (u.endsWith('/')) u += 'index.html';
+  if (u === '/kbtown') { res.writeHead(301, { Location: '/kbtown/' }); return res.end(); }
+  let f = path.normalize(path.join(PUB, u));
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   const type = TYPES[path.extname(f)] || 'application/octet-stream';
   const headers = { 'Content-Type': type, 'Cache-Control': u.endsWith('.html') ? 'no-cache' : 'public, max-age=3600' };
@@ -42,7 +44,18 @@ const server = http.createServer((req, res) => {
       return fs.createReadStream(f).pipe(res);
     }
     fs.stat(f + '.gz', (err2, st2) => {
-      if (err2) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+      if (err2) {
+        // Every Godot 4.4.1 web game shares the same engine file: serve the root copy.
+        if (path.basename(f) === 'index.wasm' && path.dirname(f) !== PUB) {
+          f = path.join(PUB, 'index.wasm');
+          return fs.stat(f + '.gz', (e3, st3) => {
+            if (e3) { res.writeHead(404); return res.end('Not found'); }
+            res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': st3.size, 'Vary': 'Accept-Encoding' });
+            fs.createReadStream(f + '.gz').pipe(res);
+          });
+        }
+        res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found');
+      }
       if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
         res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': st2.size, 'Vary': 'Accept-Encoding' });
         fs.createReadStream(f + '.gz').pipe(res);
